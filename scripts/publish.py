@@ -32,6 +32,7 @@ def fingerprint():
     return digest.hexdigest()
 
 def main():
+    tested_commit = run("git", "rev-parse", "HEAD", capture=True)
     run(sys.executable, str(ROOT / "scripts/audit-release.py"), str(OUT))
     catalog = json.loads((ROOT / "build/hub/catalog.json").read_text(encoding="utf-8-sig"))
     for entry in catalog["plugins"]:
@@ -45,7 +46,7 @@ def main():
         else:
             notes = OUT / f"{entry['id']}-notes.md"
             notes.write_text(f"{entry['name']} {entry['version']}\n\n{entry['description']}\n\nSHA-256: `{entry['sha256']}`\n\nInstalled copies update automatically when Moonga restarts.\n", encoding="utf-8")
-            gh("release", "create", tag, str(jar), "--title", f"{entry['name']} {entry['version']}", "--notes-file", str(notes), "--latest=false")
+            gh("release", "create", tag, str(jar), "--target", tested_commit, "--title", f"{entry['name']} {entry['version']}", "--notes-file", str(notes), "--latest=false")
     launcher_tag = f"v{VERSION}"
     source_hash = fingerprint()
     if exists(launcher_tag):
@@ -65,7 +66,7 @@ def main():
         notes = OUT / "release-notes.md"
         notes.write_text("## Download\n\nDownload **Moonga-Launcher-Windows-x64.zip**, extract everything, and run **Install.cmd**. Java and Login Character Selector are included.\n\n## Jagex linking\n\nSign in in the official Jagex Launcher, then choose **Link Jagex Launcher** in Moonga. Select your character and press **Play** in Moonga. If no launch session exists yet, start a game once in Jagex Launcher and link again.\n\n## Updates and privacy\n\nInstalled plugins update on restart and before Play; new published plugins appear in the hub. No maintainer account/session/profile/recording data is included. Windows 10/11 Intel/AMD x64. Independent software; not an official Jagex/RuneLite product.\n", encoding="utf-8")
         run(sys.executable, str(ROOT / "scripts/audit-release.py"), str(OUT))
-        gh("release", "create", launcher_tag, str(setup), str(payload), str(OUT / "release.json"), str(checksums), "--title", f"Moonga Launcher {VERSION}", "--notes-file", str(notes), "--latest")
+        gh("release", "create", launcher_tag, str(setup), str(payload), str(OUT / "release.json"), str(checksums), "--target", tested_commit, "--title", f"Moonga Launcher {VERSION}", "--notes-file", str(notes), "--latest")
     write(OUT / "catalog.json", catalog)
     write(OUT / "update.json", {"schemaVersion": 1, "version": VERSION, "minBootstrapVersion": "0.3.0", "url": f"https://github.com/{REPOSITORY}/releases/download/{launcher_tag}/moonga-launcher-{VERSION}.zip", "sha256": payload_hash})
     java = str(Path(os.environ["JAVA_HOME"]) / "bin" / ("java.exe" if os.name == "nt" else "java"))
