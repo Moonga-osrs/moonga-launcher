@@ -14,6 +14,8 @@
 
 Windows 10/11 on Intel or AMD, 64-bit. Java and **Login Character Selector** are included. Extract the entire ZIP, open `Moonga-Launcher-Setup`, and double-click **Install.cmd**. Open the new **Moonga Launcher** desktop shortcut.
 
+**Upgrading an older local 0.2.x build?** Install this public version once. Those older builds had no online feed configured. Public 0.3.x installations then receive future launcher and installed-plugin updates automatically. Existing user data is retained.
+
 ## Link your Jagex characters
 
 1. Open the official Jagex Launcher and sign in to **your own account**.
