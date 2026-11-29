@@ -1,0 +1,10 @@
+* text=auto
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+*.png binary
+*.ico binary
+*.jar binary
+
+# Official signatures cover the exact bootstrap bytes, including line endings.
+launcher/src/test/resources/runelite-update/bootstrap.json -text
+launcher/src/test/resources/runelite-update/bootstrap.json.sha256 -text

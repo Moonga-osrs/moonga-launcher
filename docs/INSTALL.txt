@@ -1,0 +1,35 @@
+MOONGA LAUNCHER - WINDOWS x64
+
+1. Extract this entire ZIP. Open Moonga-Launcher-Setup and run Install.cmd.
+2. Open Moonga using its desktop shortcut. Java is included.
+3. Open the official Jagex Launcher and sign in with YOUR account.
+4. In Moonga choose Link Jagex Launcher, select a character and press Play.
+
+If no launch session is available yet, start a game once through Jagex
+Launcher, then link again in Moonga. RuneLite does not need to be installed
+separately for direct import. Jagex Launcher must belong to the same Windows
+user. Windows 10/11 Intel/AMD 64-bit is supported; macOS/Linux/ARM are not
+supported by this Windows package.
+
+Login Character Selector is included and enabled on the first start.
+Installed plugins update automatically when Moonga restarts and before
+Play. New published plugins appear in the hub automatically. New optional
+plugins are installed only when you choose Install. Removed or disabled
+plugins stay removed or disabled. Use Refresh hub to check the catalog now.
+
+The package contains no maintainer accounts, sessions, character lists,
+profiles, settings, logs or recordings. Your account/session is local to
+your PC. Session values are passed in memory, not uploaded to GitHub or
+stored by the linking flow. Local Jagex sessions can expire; link again.
+
+Installs to %LOCALAPPDATA%\Programs\Moonga Launcher\<version>.
+User data is separate in %LOCALAPPDATA%\Moonga. Existing user data is kept.
+Close Moonga before deleting its application folder/shortcuts. Existing
+game clients do not need to be stopped by the installer.
+
+Independent software, not an official Jagex or RuneLite product.
+Release feeds and downloaded plugins are verified with a release signature
+and SHA-256. The Windows launcher is not Authenticode signed.
+
+Project, downloads and issue reporting:
+https://github.com/Moonga-osrs/moonga-launcher

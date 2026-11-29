@@ -1,0 +1,10 @@
+.gradle/
+**/build/
+.idea/
+*.iml
+*.private.pem
+*.p12
+*.pfx
+.env
+work/
+release-key.pem

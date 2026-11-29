@@ -1,0 +1,51 @@
+name: Test and publish
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '11'
+      - name: Build and test launcher and every declared plugin
+        run: .\gradlew.bat check assemble --console=plain --no-daemon
+      - name: Audit dependencies
+        run: python scripts/audit-dependencies.py launcher/build/third-party/dependency-inventory.txt --report build/dependency-audit.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: github.event_name != 'pull_request'
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Package anonymous Windows installer
+        if: github.event_name != 'pull_request'
+        run: ./scripts/package-release.ps1 -JPackageHome $env:JAVA_HOME
+      - name: Privacy and artifact audit
+        if: github.event_name != 'pull_request'
+        run: python scripts/audit-release.py build/release
+      - name: Publish immutable artifacts and signed feeds
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOONGA_SIGNING_KEY: ${{ secrets.MOONGA_RELEASE_SIGNING_KEY }}
+        run: |
+          if (!$env:MOONGA_SIGNING_KEY) { throw 'The release signing key secret is not configured.' }
+          $key = Join-Path $env:RUNNER_TEMP 'moonga-release.private.pem'
+          [IO.File]::WriteAllText($key, $env:MOONGA_SIGNING_KEY)
+          $env:MOONGA_PRIVATE_KEY_FILE = $key
+          try { python scripts/publish.py; if ($LASTEXITCODE -ne 0) { throw 'Publication failed.' } }
+          finally { Remove-Item -LiteralPath $key -ErrorAction SilentlyContinue }

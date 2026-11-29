@@ -1,0 +1,4 @@
+version=${version}
+runeliteVersion=${runelite}
+hubUrl=${hubUrl}
+updateUrl=${updateUrl}

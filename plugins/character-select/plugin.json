@@ -1,0 +1,9 @@
+{
+  "id": "character-select",
+  "name": "Login Character Selector",
+  "description": "Choose your linked Jagex character on the RuneLite login screen. Included with Moonga; updates automatically when Moonga restarts.",
+  "version": "0.2.12",
+  "entryClass": "tv.moonga.characters.CharacterSelectorPlugin",
+  "installByDefault": true,
+  "defaultEnabled": true
+}

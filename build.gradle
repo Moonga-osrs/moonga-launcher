@@ -1,0 +1,143 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+
+def releaseRepository = providers.gradleProperty('releaseRepository').getOrElse('Moonga-osrs/moonga-launcher')
+def base = "https://github.com/${releaseRepository}/releases/download/hub/"
+allprojects {
+    group = 'tv.moonga'
+    version = providers.gradleProperty('releaseVersion').getOrElse('0.3.0')
+    repositories {
+        maven { url = 'https://repo.runelite.net'; content { includeGroupByRegex('net\\.runelite.*') } }
+        mavenCentral()
+    }
+}
+ext.runeLiteVersion = providers.gradleProperty('runeliteVersion').getOrElse('1.13.8')
+subprojects {
+    apply plugin: 'java'
+    configurations.configureEach {
+        resolutionStrategy.force('ch.qos.logback:logback-classic:1.5.38', 'ch.qos.logback:logback-core:1.5.38',
+            'org.slf4j:slf4j-api:2.0.17', 'com.google.code.gson:gson:2.13.2', 'com.google.guava:guava:33.8.0-jre',
+            'com.google.protobuf:protobuf-javalite:3.25.8', 'com.squareup.okhttp3:okhttp:4.12.1',
+            'com.squareup.okio:okio:3.6.0', 'org.apache.commons:commons-lang3:3.19.0', 'org.json:json:20260814')
+    }
+    tasks.withType(JavaCompile).configureEach { options.release.set(11); options.encoding = 'UTF-8' }
+    tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
+    dependencies { testImplementation 'junit:junit:4.13.2'; testImplementation 'org.mockito:mockito-core:4.11.0' }
+    tasks.withType(Test).configureEach {
+        systemProperty 'java.awt.headless', 'true'
+        systemProperty 'moonga.hubUrl', ''
+        systemProperty 'moonga.updateUrl', ''
+        systemProperty 'user.home', layout.buildDirectory.dir('test-home').get().asFile.absolutePath
+    }
+}
+def plugins = subprojects.findAll { it.path.startsWith(':plugins:') }
+configure(plugins) {
+    ext.metadata = new JsonSlurper().parse(file('plugin.json'))
+    version = metadata.version
+    dependencies {
+        compileOnly "net.runelite:client:${rootProject.runeLiteVersion}"
+        compileOnly project(':launcher')
+        testImplementation "net.runelite:client:${rootProject.runeLiteVersion}"
+        testImplementation project(':launcher')
+    }
+}
+project(':plugins') { tasks.named('jar') { enabled = false } }
+project(':launcher') {
+    apply plugin: 'application'
+    dependencies {
+        implementation "net.runelite:client:${rootProject.runeLiteVersion}"
+        runtimeOnly "net.runelite:jshell:${rootProject.runeLiteVersion}"
+    }
+    application {
+        mainClass = 'tv.moonga.launcher.Main'
+        applicationName = 'moonga-launcher'
+        applicationDefaultJvmArgs = ['-ea:tv.moonga...', '-ea:net.runelite.client.externalplugins.ExternalPluginManager']
+    }
+    tasks.named('jar') { manifest { attributes('Main-Class': application.mainClass.get(), 'Class-Path': configurations.runtimeClasspath.files.collect { it.name }.join(' ')) } }
+    tasks.register('jagexBridgeJar', Jar) {
+        dependsOn tasks.named('classes'); archiveFileName = 'moonga-jagex-bridge.jar'
+        destinationDirectory = layout.buildDirectory.dir('bridge')
+        from(sourceSets.main.output) { include 'tv/moonga/launcher/JagexBridgeAgent.class' }
+        manifest { attributes('Premain-Class': 'tv.moonga.launcher.JagexBridgeAgent') }
+    }
+    tasks.named('processResources') {
+        inputs.properties(version: project.version.toString(), runelite: rootProject.runeLiteVersion, repository: releaseRepository)
+        from(rootProject.file('config/launcher.properties.template')) {
+            rename { 'launcher.properties' }
+            expand(version: project.version, runelite: rootProject.runeLiteVersion, hubUrl: base + 'catalog.json', updateUrl: base + 'update.json')
+        }
+        from(rootProject.file('config')) { include 'release-public-key.pem', 'runelite.crt', 'runelite-launcher-LICENSE.txt' }
+        from(rootProject.file('assets')) { include 'moonga.png' }
+    }
+    tasks.register('dependencyNotices') {
+        inputs.files(configurations.runtimeClasspath); outputs.dir(layout.buildDirectory.dir('third-party'))
+        doLast {
+            def target = layout.buildDirectory.dir('third-party').get().asFile; target.mkdirs()
+            def inventory = []
+            configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.each { artifact ->
+                inventory << "${artifact.moduleVersion.id} | ${artifact.file.name} | SHA-256 ${MessageDigest.getInstance('SHA-256').digest(artifact.file.bytes).encodeHex()}"
+                if (artifact.file.name.endsWith('.jar')) new java.util.jar.JarFile(artifact.file).withCloseable { jar ->
+                    jar.entries().each { entry ->
+                        if (!entry.directory && entry.name ==~ /(?i).*(^|\/)(LICENSE[^\/]*|NOTICE[^\/]*|COPYING[^\/]*)/) {
+                            def notice = new File(target, 'notices/' + artifact.file.name + '/' + entry.name.replaceAll('[^a-zA-Z0-9._-]', '_'))
+                            notice.parentFile.mkdirs(); notice.bytes = jar.getInputStream(entry).withCloseable { it.readAllBytes() }
+                        }
+                    }
+                }
+            }
+            new File(target, 'dependency-inventory.txt').text = inventory.sort().join('\n') + '\n'
+        }
+    }
+    distributions.main {
+        distributionBaseName = 'moonga-launcher'
+        contents {
+            from(rootProject.layout.buildDirectory.dir('hub')) { into 'hub' }
+            from(tasks.named('jagexBridgeJar')) { into 'bridge' }
+            from(rootProject.file('LICENSE')); from(rootProject.file('THIRD_PARTY_NOTICES.md'))
+            from(layout.buildDirectory.dir('third-party')) { into 'third-party' }
+        }
+    }
+    tasks.named('installDist') { dependsOn rootProject.tasks.named('buildHub'), tasks.named('dependencyNotices') }
+    tasks.named('distZip') { dependsOn rootProject.tasks.named('buildHub'), tasks.named('dependencyNotices') }
+    tasks.named('distTar') { enabled = false }
+    tasks.register('testDistribution', Sync) {
+        dependsOn tasks.named('installDist')
+        into layout.buildDirectory.dir('test-install')
+        from(layout.buildDirectory.dir('install/moonga-launcher'))
+        doLast {
+            def directory = layout.buildDirectory.dir('test-install/hub').get().asFile
+            def catalog = new JsonSlurper().parse(new File(directory, 'catalog.json'))
+            catalog.plugins.each { it.url = 'plugins/' + it.id + '-' + it.version + '.jar' }
+            def fixture = new LinkedHashMap(catalog.plugins[0]); fixture.id = 'fixture-extra'; fixture.name = 'Synthetic extra plugin'; fixture.installByDefault = false
+            catalog.plugins.add(fixture)
+            new File(directory, 'catalog.json').text = JsonOutput.toJson(catalog)
+        }
+    }
+    tasks.named('test') {
+        dependsOn tasks.named('testDistribution')
+        systemProperty 'moonga.installDir', layout.buildDirectory.dir('test-install').get().asFile.absolutePath
+        systemProperty 'moonga.releaseDir', layout.buildDirectory.dir('install/moonga-launcher').get().asFile.absolutePath
+        systemProperty 'moonga.expectedPlugins', plugins.collect { it.name }.sort().join(',')
+        systemProperty 'moonga.dataDir', layout.buildDirectory.dir('test-data').get().asFile.absolutePath
+    }
+}
+tasks.register('buildHub') {
+    dependsOn plugins.collect { it.tasks.named('jar') }
+    inputs.files(plugins.collect { it.tasks.named('jar') }); inputs.files(plugins.collect { it.file('plugin.json') })
+    inputs.property('repository', releaseRepository); inputs.property('runelite', runeLiteVersion)
+    outputs.dir(layout.buildDirectory.dir('hub'))
+    doLast {
+        def hub = layout.buildDirectory.dir('hub').get().asFile; hub.mkdirs()
+        def entries = plugins.sort { it.name }.collect { plugin ->
+            def jar = plugin.tasks.named('jar').get().archiveFile.get().asFile
+            copy { from jar; into new File(hub, 'plugins') }
+            plugin.metadata + [runeliteVersion: runeLiteVersion,
+                url: "https://github.com/${releaseRepository}/releases/download/plugin-${plugin.name}-v${plugin.version}/${jar.name}",
+                sha256: MessageDigest.getInstance('SHA-256').digest(jar.bytes).encodeHex().toString()]
+        }
+        new File(hub, 'catalog.json').text = JsonOutput.prettyPrint(JsonOutput.toJson([schemaVersion: 1, plugins: entries])) + '\n'
+    }
+}
+tasks.register('check') { dependsOn subprojects.collect { it.tasks.named('check') } }
+tasks.register('assemble') { dependsOn ':launcher:installDist', ':launcher:distZip' }
