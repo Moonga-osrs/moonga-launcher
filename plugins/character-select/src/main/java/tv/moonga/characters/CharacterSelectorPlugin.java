@@ -20,8 +20,8 @@ import net.runelite.client.plugins.PluginDescriptor;
 import tv.moonga.launcher.JagexCharacters;
 
 @PluginDescriptor(
-    name = "Moonga Characters (Beta)",
-    description = "Play Now character tiles on the login screen")
+    name = "Login Character Selector",
+    description = "Choose a linked Jagex character on the logged-out Play Now screen")
 public class CharacterSelectorPlugin extends Plugin {
   @Inject private Client client;
   @Inject private ClientThread clientThread;

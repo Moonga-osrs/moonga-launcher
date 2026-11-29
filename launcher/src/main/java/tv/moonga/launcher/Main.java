@@ -14,6 +14,11 @@ public final class Main {
     private Main() {}
     public static void main(String[] args) {
         try {
+            if (args.length == 1 && "--verify-launcher-update".equals(args[0])) {
+                Path selected=Updates.selectPayload();
+                System.out.println("Launcher update check: "+(selected.equals(AppConfig.INSTANCE.installDir)?AppConfig.INSTANCE.version:selected.getFileName()));
+                System.out.println(Updates.status()); return;
+            }
             if (args.length == 1 && "--verify-online-hub".equals(args[0])) {
                 Catalog.Source catalog=Catalog.load();
                 if(!"https".equals(catalog.base.getScheme()))throw new IOException("The signed online hub was not available.");

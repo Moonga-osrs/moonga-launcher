@@ -37,6 +37,9 @@ jobs:
       - name: Privacy and artifact audit
         if: github.event_name != 'pull_request'
         run: python scripts/audit-release.py build/release
+      - name: Test Windows installation and bundled runtime
+        if: github.event_name != 'pull_request'
+        run: ./scripts/test-windows-install.ps1
       - name: Publish immutable artifacts and signed feeds
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:

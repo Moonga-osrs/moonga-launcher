@@ -102,6 +102,7 @@ final class PluginStore {
                 local.url = "plugins/" + bundled.getFileName();
                 install(new Catalog.Source(source.catalog, bundledHub.resolve("catalog.json").toUri()), local);
             } else install(source, entry);
+            if (!entry.defaultEnabled) enabled(entry.id, false);
         }
         FilesSupport.atomicWrite(initialized, new byte[]{1});
     }

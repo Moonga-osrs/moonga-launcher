@@ -1,5 +1,6 @@
 dependencies { implementation 'org.ow2.asm:asm-tree:9.7.1' }
 tasks.named('jar') {
+    from(rootProject.file('licenses/ASM.txt')) { into 'META-INF'; rename { 'ASM-LICENSE.txt' } }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from { configurations.runtimeClasspath.collect { zipTree(it) } }
     exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', 'module-info.class'

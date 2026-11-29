@@ -20,6 +20,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 ## Other dependencies
 
+Login Character Selector packages ASM 9.7.1 (ASM and ASM Tree), under the BSD-3-Clause license. The upstream copyright/license notice is in `licenses/ASM.txt` in source and `META-INF/ASM-LICENSE.txt` in the plugin JAR. Source: https://asm.ow2.io/.
+
 The Gradle build resolves RuneLite's transitive dependencies, including Gson, Guava, Guice, logging and native graphics libraries. Their original jar files retain bundled LICENSE/NOTICE files. The build includes `dependency-inventory.txt` and extracted dependency license/notice resources alongside the distribution; consult them for the exact artifact versions and notices in that build.
 
 Windows packages include the selected Java 11 runtime with its original LICENSE, release and legal files. Eclipse Temurin is distributed under OpenJDK's GPLv2 with Classpath Exception and additional notices; consult the bundled runtime's legal directory.

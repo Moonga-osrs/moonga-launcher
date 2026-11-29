@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "0.2.20",
+    [string]$Version = "0.3.1",
     [Parameter(Mandatory=$true)][string]$JPackageHome,
     [Parameter(Mandatory=$true)][string]$RuntimeHome,
     [string]$WixHome,

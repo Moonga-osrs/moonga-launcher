@@ -40,7 +40,7 @@ final class LauncherWindow {
         PluginUpdates.start().whenComplete((unused,error)->SwingUtilities.invokeLater(()->{
             if(library!=null)library.refresh();
             if(launching)return;
-            if(error==null)status.setText("Ready");
+            if(error==null)status.setText("Ready — installed plugins are up to date.");
             else showFailure(error);
         }));
     }

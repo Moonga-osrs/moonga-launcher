@@ -129,9 +129,12 @@ tasks.register('buildHub') {
     outputs.dir(layout.buildDirectory.dir('hub'))
     doLast {
         def hub = layout.buildDirectory.dir('hub').get().asFile; hub.mkdirs()
+        project.sync { spec ->
+            spec.from(plugins.collect { it.tasks.named('jar').get().archiveFile.get().asFile })
+            spec.into(new File(hub, 'plugins'))
+        }
         def entries = plugins.sort { it.name }.collect { plugin ->
             def jar = plugin.tasks.named('jar').get().archiveFile.get().asFile
-            copy { from jar; into new File(hub, 'plugins') }
             plugin.metadata + [runeliteVersion: runeLiteVersion,
                 url: "https://github.com/${releaseRepository}/releases/download/plugin-${plugin.name}-v${plugin.version}/${jar.name}",
                 sha256: MessageDigest.getInstance('SHA-256').digest(jar.bytes).encodeHex().toString()]

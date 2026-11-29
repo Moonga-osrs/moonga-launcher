@@ -7,4 +7,6 @@
 *.pfx
 .env
 work/
+__pycache__/
+*.pyc
 release-key.pem

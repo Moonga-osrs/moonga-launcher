@@ -8,11 +8,11 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PRIVATE = {"credentials.properties", "settings.properties", "profiles.json", "plugins.json", "local-catalog.json", "target.properties", "jagex-bridge.json"}
+PRIVATE = {"credentials.properties", "settings.properties", "profiles.json", "plugins.json", "local-catalog.json", "target.properties", "jagex-bridge.json", "current-version.txt", "updates.cache", "catalog.cache", "defaults-initialized"}
 
 def inspect(name, content):
     pieces = name.replace("\\", "/").lower().split("/")
-    if pieces[-1] in PRIVATE or pieces[-1].endswith((".log", ".jsonl", ".private.pem", ".pfx", ".p12")) or any(p in {".runelite", "profile-home", "recordings", "profiles"} for p in pieces):
+    if pieces[-1] in PRIVATE or pieces[-1].endswith((".log", ".jsonl", ".private.pem", ".pfx", ".p12")) or any(p in {".runelite", "profile-home", "recordings", "profiles", "logs"} for p in pieces):
         raise ValueError("Private/runtime file in publication: " + name)
     # Check the actual publishing user's path without embedding their identity in source.
     home = os.environ.get("USERPROFILE", "")
