@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PRIVATE = {"credentials.properties", "settings.properties", "profiles.json", "plugins.json", "local-catalog.json", "target.properties", "jagex-bridge.json", "current-version.txt", "updates.cache", "catalog.cache", "defaults-initialized"}
+PRIVATE = {"credentials.properties", "settings.properties", "profiles.json", "plugins.json", "local-catalog.json", "local-plugins.json", "target.properties", "jagex-bridge.json", "current-version.txt", "updates.cache", "catalog.cache", "defaults-initialized"}
 
 def inspect(name, content):
     pieces = name.replace("\\", "/").lower().split("/")

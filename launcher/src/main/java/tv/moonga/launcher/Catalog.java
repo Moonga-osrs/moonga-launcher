@@ -18,8 +18,14 @@ final class Catalog {
     }
     static final class Source {
         final Catalog catalog; final URI base;
-        Source(Catalog catalog, URI base) { this.catalog = catalog; this.base = base; }
+        private final Map<String, Path> localArtifacts;
+        Source(Catalog catalog, URI base) { this(catalog, base, Collections.emptyMap()); }
+        Source(Catalog catalog, URI base, Map<String, Path> localArtifacts) {
+            this.catalog = catalog; this.base = base; this.localArtifacts = new HashMap<>(localArtifacts);
+        }
         URI download(Entry entry) throws IOException {
+            Path local = localArtifacts.get(entry.id);
+            if (local != null) return local.toUri();
             URI result = base.resolve(entry.url);
             if ("https".equalsIgnoreCase(result.getScheme())) return AppConfig.https(result.toString());
             if ("file".equals(base.getScheme())) {
@@ -29,6 +35,9 @@ final class Catalog {
         }
     }
     static Source load() throws Exception {
+        return withLocalPlugins(loadPrimary(), AppConfig.INSTANCE.dataDir);
+    }
+    private static Source loadPrimary() throws Exception {
         AppConfig config = AppConfig.INSTANCE;
         // An explicitly installed local catalog is for private plugins only;
         // it is never part of the public release distribution.
@@ -45,6 +54,26 @@ final class Catalog {
             }
         }
         return bundled();
+    }
+    /** Explicit per-user migration catalog; never part of a public installer/update. */
+    static Source withLocalPlugins(Source primary, Path dataDir) throws Exception {
+        Path file = dataDir.resolve("local-plugins.json");
+        if (!Files.isRegularFile(file)) return primary;
+        Catalog local;
+        try (InputStream input = Files.newInputStream(file)) { local = parse(FilesSupport.readLimited(input, 2 * 1024 * 1024)); }
+        Catalog merged = new Catalog(); merged.schemaVersion = 1; merged.plugins = new ArrayList<>(primary.catalog.plugins);
+        Set<String> online = new HashSet<>(); for (Entry entry : merged.plugins) online.add(entry.id);
+        Map<String, Path> artifacts = new HashMap<>();
+        Path plugins = dataDir.resolve("plugins").toAbsolutePath().normalize();
+        for (Entry entry : local.plugins) {
+            // Public signed entries always win, so local metadata cannot pin an old public release.
+            if (online.contains(entry.id)) continue;
+            Path jar = plugins.resolve(entry.id).resolve(entry.version + "-" + entry.sha256 + ".jar").normalize();
+            if (!jar.startsWith(plugins) || !Files.isRegularFile(jar)) throw new IOException("A preserved local plugin is missing: " + entry.name);
+            entry.installByDefault = false;
+            artifacts.put(entry.id, jar); merged.plugins.add(entry);
+        }
+        return new Source(merged, primary.base, artifacts);
     }
     static Source bundled() throws Exception {
         Path bundled = AppConfig.INSTANCE.bundledCatalog();

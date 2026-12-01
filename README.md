@@ -37,6 +37,8 @@ If Jagex has not initialized a launch session yet, start a game once through Jag
 
 The hub refreshes periodically while open; **Refresh hub** checks immediately. New optional plugins are not silently installed. Login Character Selector is installed by default on the first start and can be removed. Existing game clients keep their loaded code until the user starts a new client.
 
+Existing private plugins can be preserved through a per-user migration catalog. They remain local, separate from the signed public hub; public entries take precedence when a plugin is published online. Local profiles and enabled/disabled choices are retained across launcher updates. No personal plugin catalog is included in public downloads.
+
 Catalogs and update metadata are RSA signed. Plugin downloads are SHA-256 verified. The last verified catalog/version remains available during an outage; a failed required plugin download blocks Play with a retry rather than launching an unverified update.
 
 ## Privacy
